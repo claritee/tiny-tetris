@@ -1,7 +1,9 @@
 'use strict';
 const COLS = 8, ROWS = 12;
-// Falling speed in ms per row. Levels only speed it up by a little (see fallMs).
-const SPEEDS = [1700, 1150, 800];
+// Falling speed in ms per row. It stays the same at every level.
+const SPEEDS = [3600, 2400, 1500];
+const HOLD = 1200;           // ms a shape waits after she moves, turns or swaps it
+const SETTLE = 2000;         // ms a landed shape can still be moved before it sticks
 const SHAPES = {
   I: { cells: [[0,0],[1,0],[2,0],[3,0]], fill: '#b5e3e1', edge: '#7fb5b5', weight: 3 },
   O: { cells: [[0,0],[1,0],[0,1],[1,1]], fill: '#fae08e', edge: '#d0a75d', weight: 4 },
@@ -103,10 +105,9 @@ function place(kind, centre, y) {
   game.piece = p; game.target = bestSpot(kind);
   game.fall = game.ground = 0;
 }
-const fallMs = () => SPEEDS[opts.speed] * Math.max(.8, 1 - (level() - 1) * .02);
 const level = () => 1 + Math.floor(game.lines / 3);
 
-function touched() { game.hold = 650; game.ground = 0; game.idle = 0; }   // the shape waits while she is busy with it
+function touched() { game.hold = HOLD; game.ground = 0; game.idle = 0; }   // the shape waits while she is busy with it
 function move(dx) {
   if (!playing()) return false;
   const p = game.piece;
@@ -337,7 +338,7 @@ function press(el, fn, repeat) {
 }
 press($('bL'), () => move(-1), true); press($('bR'), () => move(1), true);
 press($('bT'), turn); press($('bD'), drop);
-press($('pause'), pause);
+press($('pause'), pause); press($('reset'), askReset);
 
 let drag = null;
 const box = $('boardbox');
@@ -365,6 +366,7 @@ function endDrag(e) {
 box.addEventListener('pointerup', endDrag); box.addEventListener('pointercancel', endDrag);
 addEventListener('keydown', e => {
   if (!$('settings').hidden) { if (e.key === 'Escape') closeSettings(); return; }
+  if (!$('again').hidden) { if (e.key === 'Escape') { e.preventDefault(); closeReset(); } return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (game.mode === 'start') { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); begin(); } return; }
   if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); if (!e.repeat) game.paused ? resume() : pause(); return; }
@@ -385,6 +387,15 @@ function pause() {
 }
 function resume() { wakeSound(); game.paused = false; $('paused').hidden = true; $('resume').blur(); game.hold = 900; }
 $('resume').addEventListener('click', resume);
+
+// Reset asks first, in pictures, so a stray tap doesn't lose her game.
+function askReset() {
+  if (game.mode === 'start' || game.paused) return;
+  game.paused = true; drag = null; $('again').hidden = false; $('keep').focus({ preventScroll: true });
+}
+function closeReset() { wakeSound(); game.paused = false; $('again').hidden = true; document.activeElement.blur(); game.hold = HOLD; }
+$('keep').addEventListener('click', closeReset);
+$('restart').addEventListener('click', () => { newGame(); closeReset(); sfx.swap(); });
 
 // Grown-up settings: hold for a second on a touch screen, so little fingers don't open it.
 let gearT;
@@ -414,8 +425,8 @@ function step(dt) {
   if (game.hold > 0) { game.hold -= dt; return; }
   if (fits(game.piece, game.piece.x, game.piece.y + 1)) {
     game.ground = 0;
-    if ((game.fall += dt) >= fallMs()) { game.fall = 0; game.piece.y++; }
-  } else if ((game.ground += dt) > 1100) lock();
+    if ((game.fall += dt) >= SPEEDS[opts.speed]) { game.fall = 0; game.piece.y++; }
+  } else if ((game.ground += dt) > SETTLE) lock();
 }
 function guide() {
   const p = game.piece, on = helping() && !drag;
