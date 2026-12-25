@@ -26,7 +26,7 @@ button:focus-visible{outline:4px solid #9b86d8;outline-offset:3px;border-radius:
 .sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #app{position:absolute;inset:0;display:grid;gap:8px;justify-content:center;
  padding:calc(6px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
- grid-template:"title pause" auto "stats pause" auto "board board" minmax(0,1fr) "tray tray" auto "ctl ctl" auto / minmax(0,1fr) 72px;
+ grid-template:"title pause reset" auto "stats pause reset" auto "board board board" minmax(0,1fr) "tray tray tray" auto "ctl ctl ctl" auto / minmax(0,1fr) 60px 60px;
  justify-content:stretch}
 #title{grid-area:title;align-self:end;width:100%;max-width:290px}
 #title img{width:100%}
@@ -40,9 +40,15 @@ button:focus-visible{outline:4px solid #9b86d8;outline-offset:3px;border-radius:
 @keyframes pop{40%{transform:scale(1.7) rotate(20deg)}}
 #gear{margin-left:auto;width:44px;height:36px;display:grid;place-items:center;opacity:.6}
 #gear svg{width:22px}
-#pause{grid-area:pause;place-self:center;width:66px;height:66px;border-radius:50%;background:#d9c5f2;border:4px solid #b394c9;box-shadow:0 4px 0 #b394c9;display:grid;place-items:center;transition:transform .1s}
-#pause:active{transform:scale(.9)}
-#pause svg{width:32px}
+#pause,#reset,#restart{place-self:center;width:58px;height:58px;border-radius:50%;background:#d9c5f2;border:4px solid #b394c9;box-shadow:0 4px 0 #b394c9;display:grid;place-items:center;transition:transform .1s}
+#pause{grid-area:pause}
+#reset,#restart{background:#f8b4b8;border-color:#c98d8d;box-shadow:0 4px 0 #c98d8d}
+#reset{grid-area:reset}
+#restart{width:76px;height:76px;margin-top:14px}
+#pause:active,#reset:active,#restart:active{transform:scale(.9)}
+#pause svg,#reset svg{width:30px}
+#restart svg{width:42px}
+#again .cap{margin-top:-10px;font-size:18px}
 #boardbox{grid-area:board;display:grid;place-items:center;min-height:0;min-width:0;overflow:visible}
 #board{display:block;touch-action:none;filter:drop-shadow(0 4px 7px #b99c8a55)}
 #tray{grid-area:tray;display:flex;justify-content:center;align-items:center;gap:10px}
@@ -61,7 +67,7 @@ button:focus-visible{outline:4px solid #9b86d8;outline-offset:3px;border-radius:
 .over{position:absolute;inset:0;z-index:10;display:grid;place-items:center;align-content:center;gap:22px;background:#fff6e6d9}
 .over[hidden]{display:none}
 #hello{width:min(56vw,30vh)}
-#paused h2{font-size:34px}
+#paused h2,#again h2{font-size:34px}
 #start .t{width:min(88vw,520px)}
 .play{width:128px;height:128px;border-radius:50%;background:#a5dcd3;border:5px solid #7dbdb6;box-shadow:0 7px 0 #7dbdb6;display:grid;place-items:center;animation:nudge2 1.6s ease-in-out infinite}
 .play svg{width:62px;margin-left:10px}
@@ -74,7 +80,7 @@ button:focus-visible{outline:4px solid #9b86d8;outline-offset:3px;border-radius:
 .card .go{background:#8accc3;color:#174f49}
 .seg{display:flex;gap:6px}.seg button{flex:1;padding:0 6px}
 @media(orientation:landscape){
- #app{grid-template:"title title title" auto "stats board tray" auto "ctl board pause" minmax(0,1fr) / minmax(0,250px) auto minmax(0,250px);justify-content:center;column-gap:clamp(18px,5vw,76px)}
+ #app{grid-template:"title title title title" auto "stats board tray tray" auto "ctl board pause reset" minmax(0,1fr) / minmax(0,250px) auto minmax(0,125px) minmax(0,125px);justify-content:center;column-gap:clamp(18px,5vw,76px)}
  #title{justify-self:center;align-self:center;max-width:none;width:auto}
  #title img{height:clamp(38px,11.5vh,100px);width:auto}
  #stats{display:grid;justify-items:center;align-content:center;gap:clamp(0px,1vh,8px);background:var(--cream);border:clamp(4px,1.2vh,10px) solid #eed3d4;border-radius:28px;padding:clamp(4px,2.4vh,20px) 10px;font-size:clamp(20px,5vh,42px);line-height:1.05;position:relative;box-shadow:0 4px 9px #b99c8a44}
@@ -89,9 +95,10 @@ button:focus-visible{outline:4px solid #9b86d8;outline-offset:3px;border-radius:
  .slot{width:min(150px,100%);height:clamp(44px,11.5vh,86px)}
  #ctl{align-self:center;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(4px,1.6vh,14px) 8px;width:100%}
  #ctl svg{height:clamp(40px,9.5vh,70px)}
- #ctl #bD{grid-column:2}
+ #ctl #bT{grid-column:1/-1;justify-self:center;width:33%}
 }
 @media(orientation:landscape) and (min-height:560px){#ctl span{display:block}}
+@media(max-height:430px){#again{gap:14px}#again .play{width:88px;height:88px}#again .play svg{width:44px}#restart{width:60px;height:60px;margin-top:4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -110,11 +117,12 @@ button:focus-visible{outline:4px solid #9b86d8;outline-offset:3px;border-radius:
   <button id="gear" aria-label="Grown-up settings (press and hold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg></button>
  </div>
  <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" stroke="#fff" stroke-width="6" stroke-linecap="round"><path d="M7 5v14M17 5v14"/></svg></button>
+ <button id="reset" aria-label="Reset game"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5v5h5M5.500 10A7.800 7.800 0 1 1 4.500 14.500"/></svg></button>
  <div id="boardbox"><canvas id="board" aria-label="Game board. Drag to move, tap to turn."></canvas></div>
  <div id="tray"><div class="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h15l-4-4M20 15H5l4 4"/></svg><span>SWAP</span></div></div>
  <div id="ctl">
-  <button id="bL" aria-label="Move left"><svg viewBox="0 0 70 62"><path d="M4 31 32 5q5-3 5 3v9h23q6 0 6 6v16q0 6-6 6H37v9q0 6-5 3z" fill="#f8b4b8" stroke="#c98d8d" stroke-width="2.500"/><path d="M14 30 31 14" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/></svg><span>LEFT</span></button>
   <button id="bT" aria-label="Turn"><svg viewBox="0 0 70 62"><g fill="none" stroke-linecap="round"><path d="M54 43A23 23 0 1 1 43 13" stroke="#b394c9" stroke-width="14"/><path d="M54 43A23 23 0 1 1 43 13" stroke="#d9c5f2" stroke-width="9.500"/></g><path d="M50 1 62 23 37 27z" fill="#ffdc8c" stroke="#d3a467" stroke-width="2.500" stroke-linejoin="round"/></svg><span>TURN</span></button>
+  <button id="bL" aria-label="Move left"><svg viewBox="0 0 70 62"><path d="M4 31 32 5q5-3 5 3v9h23q6 0 6 6v16q0 6-6 6H37v9q0 6-5 3z" fill="#f8b4b8" stroke="#c98d8d" stroke-width="2.500"/><path d="M14 30 31 14" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/></svg><span>LEFT</span></button>
   <button id="bR" aria-label="Move right"><svg viewBox="0 0 70 62"><path d="M66 31 38 5q-5-3-5 3v9H10q-6 0-6 6v16q0 6 6 6h23v9q0 6 5 3z" fill="#a9ddd6" stroke="#7fb3ae" stroke-width="2.500"/><path d="M56 30 39 14" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/></svg><span>RIGHT</span></button>
   <button id="bD" aria-label="Drop"><svg viewBox="0 0 70 62"><path d="M35 59 9 32q-3-5 3-5h9V9q0-6 6-6h16q6 0 6 6v18h9q6 0 3 5z" fill="#ffd98a" stroke="#cfa262" stroke-width="2.500"/><path d="M29 10v16" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/></svg><span>DROP</span></button>
  </div>
@@ -127,6 +135,13 @@ button:focus-visible{outline:4px solid #9b86d8;outline-offset:3px;border-radius:
  <h2>Paused</h2>
  <button id="resume" class="play" aria-label="Keep playing"><svg viewBox="0 0 24 24"><path d="M5 3.500v17L20 12z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></button>
 </div>
+<div id="again" class="over" role="dialog" aria-label="Start again?" hidden>
+ <h2>Start again?</h2>
+ <button id="keep" class="play" aria-label="No, keep playing"><svg viewBox="0 0 24 24"><path d="M5 3.500v17L20 12z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></button>
+ <div class="cap">Keep playing</div>
+ <button id="restart" aria-label="Yes, start again"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5v5h5M5.500 10A7.800 7.800 0 1 1 4.500 14.500"/></svg></button>
+ <div class="cap">New game</div>
+</div>
 <div id="settings" class="over" hidden><div class="card" role="dialog" aria-label="Grown-up settings">
  <h2>Grown-up settings</h2>
  <div>Falling speed</div><div class="seg" id="speed"><button>Very slow</button><button>Slow</button><button>Medium</button></div>
@@ -138,8 +153,10 @@ button:focus-visible{outline:4px solid #9b86d8;outline-offset:3px;border-radius:
 <script>
 'use strict';
 const COLS = 8, ROWS = 12;
-// Falling speed in ms per row. Levels only speed it up by a little (see fallMs).
-const SPEEDS = [1700, 1150, 800];
+// Falling speed in ms per row. It stays the same at every level.
+const SPEEDS = [3600, 2400, 1500];
+const HOLD = 1200;           // ms a shape waits after she moves, turns or swaps it
+const SETTLE = 2000;         // ms a landed shape can still be moved before it sticks
 const SHAPES = {
   I: { cells: [[0,0],[1,0],[2,0],[3,0]], fill: '#b5e3e1', edge: '#7fb5b5', weight: 3 },
   O: { cells: [[0,0],[1,0],[0,1],[1,1]], fill: '#fae08e', edge: '#d0a75d', weight: 4 },
@@ -241,10 +258,9 @@ function place(kind, centre, y) {
   game.piece = p; game.target = bestSpot(kind);
   game.fall = game.ground = 0;
 }
-const fallMs = () => SPEEDS[opts.speed] * Math.max(.8, 1 - (level() - 1) * .02);
 const level = () => 1 + Math.floor(game.lines / 3);
 
-function touched() { game.hold = 650; game.ground = 0; game.idle = 0; }   // the shape waits while she is busy with it
+function touched() { game.hold = HOLD; game.ground = 0; game.idle = 0; }   // the shape waits while she is busy with it
 function move(dx) {
   if (!playing()) return false;
   const p = game.piece;
@@ -475,7 +491,7 @@ function press(el, fn, repeat) {
 }
 press($('bL'), () => move(-1), true); press($('bR'), () => move(1), true);
 press($('bT'), turn); press($('bD'), drop);
-press($('pause'), pause);
+press($('pause'), pause); press($('reset'), askReset);
 
 let drag = null;
 const box = $('boardbox');
@@ -503,6 +519,7 @@ function endDrag(e) {
 box.addEventListener('pointerup', endDrag); box.addEventListener('pointercancel', endDrag);
 addEventListener('keydown', e => {
   if (!$('settings').hidden) { if (e.key === 'Escape') closeSettings(); return; }
+  if (!$('again').hidden) { if (e.key === 'Escape') { e.preventDefault(); closeReset(); } return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (game.mode === 'start') { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); begin(); } return; }
   if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); if (!e.repeat) game.paused ? resume() : pause(); return; }
@@ -523,6 +540,15 @@ function pause() {
 }
 function resume() { wakeSound(); game.paused = false; $('paused').hidden = true; $('resume').blur(); game.hold = 900; }
 $('resume').addEventListener('click', resume);
+
+// Reset asks first, in pictures, so a stray tap doesn't lose her game.
+function askReset() {
+  if (game.mode === 'start' || game.paused) return;
+  game.paused = true; drag = null; $('again').hidden = false; $('keep').focus({ preventScroll: true });
+}
+function closeReset() { wakeSound(); game.paused = false; $('again').hidden = true; document.activeElement.blur(); game.hold = HOLD; }
+$('keep').addEventListener('click', closeReset);
+$('restart').addEventListener('click', () => { newGame(); closeReset(); sfx.swap(); });
 
 // Grown-up settings: hold for a second on a touch screen, so little fingers don't open it.
 let gearT;
@@ -552,8 +578,8 @@ function step(dt) {
   if (game.hold > 0) { game.hold -= dt; return; }
   if (fits(game.piece, game.piece.x, game.piece.y + 1)) {
     game.ground = 0;
-    if ((game.fall += dt) >= fallMs()) { game.fall = 0; game.piece.y++; }
-  } else if ((game.ground += dt) > 1100) lock();
+    if ((game.fall += dt) >= SPEEDS[opts.speed]) { game.fall = 0; game.piece.y++; }
+  } else if ((game.ground += dt) > SETTLE) lock();
 }
 function guide() {
   const p = game.piece, on = helping() && !drag;

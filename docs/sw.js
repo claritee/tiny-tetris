@@ -1,5 +1,5 @@
 // Keeps a full copy of the game on the phone so it opens in airplane mode.
-const CACHE = 'tiny-tetris-21064baf';
+const CACHE = 'tiny-tetris-162b76e9';
 const FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
