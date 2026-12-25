@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tiny Tetris</title>
+<meta name="claude:search" content="Tiny Tetris, a gentle falling-block puzzle game for young children. Pastel smiling blocks fall slowly; the player drags to move, taps to turn, and can swap the shape for one of three others. Filled rows sparkle away, and the game can be paused at any time.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#fdf3e3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tiny Tetris">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!--PWA-->
+<style>
+:root{color-scheme:light;--ink:#a67c70;--soft:#cfa283;--line:#dcb79c;--cream:#fffbef}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
+body{font-family:ui-rounded,"Arial Rounded MT Bold","Nunito",system-ui,sans-serif;font-weight:700;color:var(--ink);
+ background:linear-gradient(120deg,#fff6e0,#f8f0ee 45%,#e9e4f7);
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+img{-webkit-user-drag:none;pointer-events:none;display:block}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;touch-action:none;cursor:pointer}
+button:focus-visible{outline:4px solid #9b86d8;outline-offset:3px;border-radius:20px}
+.sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#app{position:absolute;inset:0;display:grid;gap:8px;justify-content:center;
+ padding:calc(6px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+ grid-template:"title pause" auto "stats pause" auto "board board" minmax(0,1fr) "tray tray" auto "ctl ctl" auto / minmax(0,1fr) 72px;
+ justify-content:stretch}
+#title{grid-area:title;align-self:end;width:100%;max-width:290px}
+#title img{width:100%}
+#stats{grid-area:stats;display:flex;align-items:center;gap:10px;font-size:17px;padding-left:4px}
+#stats .lab{display:none}
+#stars{display:flex;gap:2px}
+#stars svg{width:26px;height:26px}
+.star{fill:#f3e6d3;stroke:#dcb79c;stroke-width:1.6;transition:fill .3s}
+.star.on{fill:#ffd66e;stroke:#dba04c}
+#stars svg.pop{animation:pop .6s}
+@keyframes pop{40%{transform:scale(1.7) rotate(20deg)}}
+#gear{margin-left:auto;width:44px;height:36px;display:grid;place-items:center;opacity:.6}
+#gear svg{width:22px}
+#pause{grid-area:pause;place-self:center;width:66px;height:66px;border-radius:50%;background:#d9c5f2;border:4px solid #b394c9;box-shadow:0 4px 0 #b394c9;display:grid;place-items:center;transition:transform .1s}
+#pause:active{transform:scale(.9)}
+#pause svg{width:32px}
+#boardbox{grid-area:board;display:grid;place-items:center;min-height:0;min-width:0;overflow:visible}
+#board{display:block;touch-action:none;filter:drop-shadow(0 4px 7px #b99c8a55)}
+#tray{grid-area:tray;display:flex;justify-content:center;align-items:center;gap:10px}
+#tray .lab{display:grid;place-items:center;color:var(--soft)}
+#tray .lab span{display:none}
+#tray .lab svg{width:30px}
+.slot{width:86px;height:64px;border-radius:18px;background:var(--cream);border:3px solid #ecc9bd;box-shadow:0 3px 0 #dfcbe0;transition:transform .12s;display:grid;place-items:center}
+.slot:active,.slot.hit{transform:scale(.9)}
+#ctl{grid-area:ctl;display:flex;justify-content:center;gap:12px}
+#ctl button{display:grid;justify-items:center;gap:2px;flex:0 1 82px;font-size:13px;border-radius:22px}
+#ctl svg{width:100%;height:62px;overflow:visible;filter:drop-shadow(0 3px 2px #b99c8a55);transition:transform .1s}
+#ctl button:active svg{transform:scale(.88)}
+#ctl span{display:none}
+#ctl button.glow svg{animation:nudge .9s ease-in-out infinite}
+@keyframes nudge{50%{transform:scale(1.16);filter:drop-shadow(0 0 9px #ffb937) drop-shadow(0 0 4px #ffb937)}}
+.over{position:absolute;inset:0;z-index:10;display:grid;place-items:center;align-content:center;gap:22px;background:#fff6e6d9}
+.over[hidden]{display:none}
+#hello{width:min(56vw,30vh)}
+#paused h2{font-size:34px}
+#start .t{width:min(88vw,520px)}
+.play{width:128px;height:128px;border-radius:50%;background:#a5dcd3;border:5px solid #7dbdb6;box-shadow:0 7px 0 #7dbdb6;display:grid;place-items:center;animation:nudge2 1.6s ease-in-out infinite}
+.play svg{width:62px;margin-left:10px}
+@keyframes nudge2{50%{transform:scale(1.06)}}
+.card{width:min(350px,90vw);background:var(--cream);border:4px solid #ecc9bd;border-radius:26px;padding:20px;display:grid;gap:14px;font-size:17px;color:#7d584e}
+.card h2{font-size:22px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card button{min-height:46px;padding:0 14px;border-radius:15px;background:#f3e7f6;color:#6d4f87}
+.card button[aria-pressed=true]{background:#b79be0;color:#fff}
+.card .go{background:#8accc3;color:#174f49}
+.seg{display:flex;gap:6px}.seg button{flex:1;padding:0 6px}
+@media(orientation:landscape){
+ #app{grid-template:"title title title" auto "stats board tray" auto "ctl board pause" minmax(0,1fr) / minmax(0,250px) auto minmax(0,250px);justify-content:center;column-gap:clamp(18px,5vw,76px)}
+ #title{justify-self:center;align-self:center;max-width:none;width:auto}
+ #title img{height:clamp(38px,11.5vh,100px);width:auto}
+ #stats{display:grid;justify-items:center;align-content:center;gap:clamp(0px,1vh,8px);background:var(--cream);border:clamp(4px,1.2vh,10px) solid #eed3d4;border-radius:28px;padding:clamp(4px,2.4vh,20px) 10px;font-size:clamp(20px,5vh,42px);line-height:1.05;position:relative;box-shadow:0 4px 9px #b99c8a44}
+ #stats .lab{display:block;font-size:clamp(11px,3vh,24px);color:var(--soft)}
+ #stats>div{text-align:center}
+ #stars svg{width:clamp(20px,5vh,38px);height:auto}
+ #gear{position:absolute;right:2px;top:0}
+ #tray{display:grid;justify-items:center;align-content:center;gap:clamp(4px,1.2vh,10px);background:var(--cream);border:clamp(4px,1.2vh,10px) solid #e6d5ea;border-radius:28px;padding:clamp(4px,1.6vh,14px) 10px;box-shadow:0 4px 9px #b99c8a44}
+ #tray .lab{display:flex;gap:8px;font-size:clamp(11px,3vh,24px)}
+ #tray .lab span{display:inline}
+ #tray .lab svg{width:1.1em}
+ .slot{width:min(150px,100%);height:clamp(44px,11.5vh,86px)}
+ #ctl{align-self:center;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(4px,1.6vh,14px) 8px;width:100%}
+ #ctl svg{height:clamp(40px,9.5vh,70px)}
+ #ctl #bD{grid-column:2}
+}
+@media(orientation:landscape) and (min-height:560px){#ctl span{display:block}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<svg class="sky" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1344 756" aria-hidden="true">
+ <g fill="#fff" opacity=".6"><path id="cl" d="M-30 155a45 45 0 0 1 50-60 75 75 0 0 1 135 5 34 34 0 0 1 20 55z"/><use href="#cl" x="1150"/><use href="#cl" x="1210" y="366"/><use href="#cl" x="-10" y="610"/><use href="#cl" x="560" y="300" opacity=".5"/></g>
+ <g fill="#dccdf0"><path id="sp" d="M85 480q3 14 16 17-13 3-16 17-3-14-16-17 13-3 16-17z"/><use href="#sp" x="1130" y="-290"/><use href="#sp" x="500" y="-400"/></g>
+ <g fill="#ffe3a0"><use href="#sp" x="32" y="34"/><use href="#sp" x="1160" y="-267"/><use href="#sp" x="640" y="190"/></g>
+</svg>
+<main id="app">
+ <div id="title"><img src="title.webp" alt="Tiny Tetris"></div>
+ <div id="stats">
+  <div><span class="lab">LEVEL</span><span id="lv" aria-label="Level">1</span></div>
+  <div id="stars" aria-hidden="true"></div>
+  <div><span class="lab">SCORE</span><span id="sc" aria-label="Score">0</span></div>
+  <button id="gear" aria-label="Grown-up settings (press and hold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg></button>
+ </div>
+ <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" stroke="#fff" stroke-width="6" stroke-linecap="round"><path d="M7 5v14M17 5v14"/></svg></button>
+ <div id="boardbox"><canvas id="board" aria-label="Game board. Drag to move, tap to turn."></canvas></div>
+ <div id="tray"><div class="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h15l-4-4M20 15H5l4 4"/></svg><span>SWAP</span></div></div>
+ <div id="ctl">
+  <button id="bL" aria-label="Move left"><svg viewBox="0 0 70 62"><path d="M4 31 32 5q5-3 5 3v9h23q6 0 6 6v16q0 6-6 6H37v9q0 6-5 3z" fill="#f8b4b8" stroke="#c98d8d" stroke-width="2.500"/><path d="M14 30 31 14" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/></svg><span>LEFT</span></button>
+  <button id="bT" aria-label="Turn"><svg viewBox="0 0 70 62"><g fill="none" stroke-linecap="round"><path d="M54 43A23 23 0 1 1 43 13" stroke="#b394c9" stroke-width="14"/><path d="M54 43A23 23 0 1 1 43 13" stroke="#d9c5f2" stroke-width="9.500"/></g><path d="M50 1 62 23 37 27z" fill="#ffdc8c" stroke="#d3a467" stroke-width="2.500" stroke-linejoin="round"/></svg><span>TURN</span></button>
+  <button id="bR" aria-label="Move right"><svg viewBox="0 0 70 62"><path d="M66 31 38 5q-5-3-5 3v9H10q-6 0-6 6v16q0 6 6 6h23v9q0 6 5 3z" fill="#a9ddd6" stroke="#7fb3ae" stroke-width="2.500"/><path d="M56 30 39 14" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/></svg><span>RIGHT</span></button>
+  <button id="bD" aria-label="Drop"><svg viewBox="0 0 70 62"><path d="M35 59 9 32q-3-5 3-5h9V9q0-6 6-6h16q6 0 6 6v18h9q6 0 3 5z" fill="#ffd98a" stroke="#cfa262" stroke-width="2.500"/><path d="M29 10v16" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/></svg><span>DROP</span></button>
+ </div>
+</main>
+<div id="start" class="over">
+ <img class="t" src="title.webp" alt="Tiny Tetris"><canvas id="hello" width="600" height="400" aria-hidden="true"></canvas>
+ <button id="play" class="play" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M5 3.500v17L20 12z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></button>
+</div>
+<div id="paused" class="over" hidden>
+ <h2>Paused</h2>
+ <button id="resume" class="play" aria-label="Keep playing"><svg viewBox="0 0 24 24"><path d="M5 3.500v17L20 12z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></button>
+</div>
+<div id="settings" class="over" hidden><div class="card" role="dialog" aria-label="Grown-up settings">
+ <h2>Grown-up settings</h2>
+ <div>Falling speed</div><div class="seg" id="speed"><button>Very slow</button><button>Slow</button><button>Medium</button></div>
+ <div class="row"><span>Show where shapes fit</span><button id="oHelp"></button></div>
+ <div class="row"><span>Sounds</span><button id="oSound"></button></div>
+ <button id="oNew">Start a new game</button>
+ <button id="oBack" class="go">Back to the game</button>
+</div></div>
+<script>/*GAME*/</script>
+</body>
+</html>
